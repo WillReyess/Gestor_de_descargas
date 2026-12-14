@@ -1,58 +1,30 @@
 package com.example.gestor_de_descargas.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+private val EsquemaClaro = lightColorScheme(
+    primary = Color(0xFF4A1942),
     onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primaryContainer = Color(0xFFF1DCEB),
+    onPrimaryContainer = Color(0xFF3A0F33),
+    secondaryContainer = Color(0xFFDDCFF5),
+    onSecondaryContainer = Color(0xFF4B3A72),
+    background = Color(0xFFFDF2F6),
+    onBackground = Color(0xFF2B1B27),
+    surface = Color(0xFFFFFAFC),
+    onSurface = Color(0xFF2B1B27),
+    surfaceVariant = Color(0xFFF6E9EF),
+    onSurfaceVariant = Color(0xFF6E5B68),
+    outline = Color(0xFFC9B3C0),
+    outlineVariant = Color(0xFFE8D5DE),
+    errorContainer = Color(0xFFFFE3E3),
+    onErrorContainer = Color(0xFF8C1D18)
 )
 
 @Composable
-fun Gestor_de_descargasTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+fun DescargaProTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = EsquemaClaro, content = content)
 }

@@ -1,137 +1,90 @@
 package com.example.gestor_de_descargas
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.gestor_de_descargas.ui.screens.PantallaBienvenida
+import com.example.gestor_de_descargas.ui.screens.PantallaCola
+import com.example.gestor_de_descargas.ui.screens.PantallaHistorial
+import com.example.gestor_de_descargas.ui.screens.PantallaPrincipal
+import com.example.gestor_de_descargas.ui.theme.DescargaProTheme
 
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
-
+enum class PantallaNavegacion {
+    INICIO, COLA, HISTORIAL
+}
 
 class MainActivity : ComponentActivity() {
+
+    private val mainViewModel: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        procesarIntentCompartido(intent)
+
         setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    PantallaPrincipal()
+            DescargaProTheme {
+                var mostrarSplash by remember { mutableStateOf(true) }
+                var pantallaActual by remember { mutableStateOf(PantallaNavegacion.INICIO) }
+
+                if (mostrarSplash) {
+                    PantallaBienvenida(
+                        onCompletado = { mostrarSplash = false }
+                    )
+                } else {
+                    when (pantallaActual) {
+                        PantallaNavegacion.INICIO -> {
+                            PantallaPrincipal(
+                                vm = mainViewModel,
+                                onIrACola = { pantallaActual = PantallaNavegacion.COLA },
+                                onIrAHistorial = { pantallaActual = PantallaNavegacion.HISTORIAL }
+                            )
+                        }
+                        PantallaNavegacion.COLA -> {
+                            PantallaCola(
+                                onIrAInicio = { pantallaActual = PantallaNavegacion.INICIO },
+                                onIrAHistorial = { pantallaActual = PantallaNavegacion.HISTORIAL }
+                            )
+                        }
+                        PantallaNavegacion.HISTORIAL -> {
+                            PantallaHistorial(
+                                onIrAInicio = { pantallaActual = PantallaNavegacion.INICIO },
+                                onIrACola = { pantallaActual = PantallaNavegacion.COLA }
+                            )
+                        }
+                    }
                 }
             }
         }
-
     }
-}
 
-@Composable
-fun PantallaPrincipal(vm: MainViewModel = viewModel()) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    var url by remember { mutableStateOf("") }
-    val clipboard = LocalClipboardManager.current
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        procesarIntentCompartido(intent)
+    }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ){
-        Text("Descargador", style = MaterialTheme.typography.headlineMedium)
+    private fun procesarIntentCompartido(intent: Intent?) {
+        val action = intent?.action
+        var urlCompartida: String? = null
 
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
-            label = { Text("Pega el enlace aquí")},
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            trailingIcon = {
-                TextButton(onClick = {
-                    url = clipboard.getText()?.text ?: ""
-                }) { Text("Pegar")}
+        if (action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val texto = intent.getStringExtra(Intent.EXTRA_TEXT)
+            if (!texto.isNullOrBlank()) {
+                val regex = Regex("""(https?://[^\s]+)""")
+                urlCompartida = regex.find(texto)?.value
             }
-        )
-
-        Button(
-            onClick = {vm.analizar(url)},
-            enabled = url.isNotBlank() && state !is UiState.Analizando,
-            modifier = Modifier.fillMaxSize()
-        ){Text("Analizar")}
-
-        when (val s = state) {
-            UiState.Inactivo -> {}
-            UiState.Analizando -> {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ){
-                    CircularProgressIndicator(Modifier.size(24.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text("Analizando...")
-                }
-            }
-            is UiState.Error -> {
-                Text(
-                    s.mensaje,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 6,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            is UiState.Listo -> TarjetaVideo(s.video)
+        } else if (action == Intent.ACTION_VIEW) {
+            urlCompartida = intent.dataString
         }
-    }
-}
 
-@Composable
-fun TarjetaVideo(video: VideoData) {
-    Card(Modifier.fillMaxWidth()) {
-        Column{
-            AsyncImage(
-                model = video.miniatura,
-                contentDescription = "Miniatura",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-            )
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(video.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 3)
-                Text(
-                    "${video.autor ?: "Desconocido"} • ${video.duracion}",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-    }
-    Text("Calidades disponibles", style = MaterialTheme.typography.titleSmall)
-    video.opciones.forEach { opcion ->
-        OutlinedCard(Modifier.fillMaxWidth()) {
-            Text(opcion.etiqueta, Modifier.padding(16.dp))
+        if (!urlCompartida.isNullOrBlank()) {
+            mainViewModel.cargarUrlCompartida(urlCompartida)
         }
     }
 }

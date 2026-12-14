@@ -9,10 +9,10 @@ import com.yausername.youtubedl_android.YoutubeDLException
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
-        try{
+        try {
             YoutubeDL.getInstance().init(this)
             FFmpeg.getInstance().init(this)
-        }catch (e: YoutubeDLException) {
+        } catch (e: YoutubeDLException) {
             Log.e("App", "Error al iniciar youtubedl-android", e)
         }
     }
